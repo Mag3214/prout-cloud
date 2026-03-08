@@ -1,0 +1,142 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<title>Jeu de Tir - Niveaux et Vies</title>
+<style>
+  body { margin:0; overflow:hidden; background:black; font-family:sans-serif; }
+  #player { width:50px; height:50px; background:blue; position:absolute; top:500px; left:375px; }
+  .bullet { width:10px; height:20px; background:red; position:absolute; }
+  .enemy { width:50px; height:50px; background:green; position:absolute; }
+  #score, #lives, #level {
+    position:absolute; top:10px; color:white; font-size:24px;
+  }
+  #lives { left:200px; }
+  #level { left:400px; }
+  #gameOver {
+    position:absolute; top:50%; left:50%; transform:translate(-50%,-50%);
+    color:red; font-size:48px; display:none;
+  }
+</style>
+</head>
+<body>
+
+<div id="player"></div>
+<div id="score">Score: 0</div>
+<div id="lives">Vies: 3</div>
+<div id="level">Niveau: 1</div>
+<div id="gameOver">GAME OVER</div>
+
+<script>
+let player = document.getElementById("player");
+let bullets = [];
+let enemies = [];
+let score = 0;
+let lives = 3;
+let level = 1;
+let enemySpeed = 2;
+let enemySpawnRate = 2000; // en ms
+
+// Mouvement du joueur
+document.addEventListener("keydown", e => {
+    let left = parseInt(player.style.left);
+    let top = parseInt(player.style.top);
+    if(e.key === "ArrowLeft" && left > 0) player.style.left = (left-15)+"px";
+    if(e.key === "ArrowRight" && left < window.innerWidth-50) player.style.left = (left+15)+"px";
+    if(e.key === "ArrowUp" && top > 0) player.style.top = (top-15)+"px";
+    if(e.key === "ArrowDown" && top < window.innerHeight-50) player.style.top = (top+15)+"px";
+    if(e.key === " ") shoot();
+});
+
+// Tir du joueur
+function shoot() {
+    let bullet = document.createElement("div");
+    bullet.className = "bullet";
+    bullet.style.left = (parseInt(player.style.left)+20)+"px";
+    bullet.style.top = parseInt(player.style.top)+"px";
+    document.body.appendChild(bullet);
+    bullets.push(bullet);
+}
+
+// Création des ennemis
+function spawnEnemy() {
+    if(lives <= 0) return;
+    let enemy = document.createElement("div");
+    enemy.className = "enemy";
+    enemy.style.left = Math.floor(Math.random()*(window.innerWidth-50))+"px";
+    enemy.style.top = "-50px";
+    document.body.appendChild(enemy);
+    enemies.push(enemy);
+}
+
+// Boucle principale
+function gameLoop() {
+    if(lives <= 0) return;
+
+    // Déplacement des balles
+    bullets.forEach((b,i)=>{
+        let top = parseInt(b.style.top);
+        if(top <= 0){ b.remove(); bullets.splice(i,1);}
+        else b.style.top = (top-15)+"px";
+    });
+
+    // Déplacement des ennemis
+    enemies.forEach((e,i)=>{
+        let top = parseInt(e.style.top);
+        if(top > window.innerHeight){
+            e.remove(); enemies.splice(i,1);
+            lives--;
+            document.getElementById("lives").innerText = "Vies: "+lives;
+            if(lives <= 0) gameOver();
+        } else {
+            e.style.top = (top+enemySpeed)+"px";
+        }
+
+        // Collision avec balles
+        bullets.forEach((b,j)=>{
+            if(isCollide(b,e)){
+                e.remove(); enemies.splice(i,1);
+                b.remove(); bullets.splice(j,1);
+                score += 10;
+                document.getElementById("score").innerText = "Score: "+score;
+                checkLevelUp();
+            }
+        });
+    });
+
+    requestAnimationFrame(gameLoop);
+}
+
+// Collision
+function isCollide(a,b){
+    let ax = parseInt(a.style.left), ay = parseInt(a.style.top);
+    let aw = parseInt(a.style.width), ah = parseInt(a.style.height);
+    let bx = parseInt(b.style.left), by = parseInt(b.style.top);
+    let bw = parseInt(b.style.width), bh = parseInt(b.style.height);
+
+    return ax < bx+bw && ax+aw > bx && ay < by+bh && ay+ah > by;
+}
+
+// Game over
+function gameOver(){
+    document.getElementById("gameOver").style.display = "block";
+}
+
+// Vérification niveau
+function checkLevelUp(){
+    if(score >= level*50 && level < 5){ // chaque niveau 50 points
+        level++;
+        enemySpeed += 1; 
+        enemySpawnRate = Math.max(500, enemySpawnRate-300); // plus rapide et spawn plus fréquent
+        document.getElementById("level").innerText = "Niveau: "+level;
+        clearInterval(enemyInterval);
+        enemyInterval = setInterval(spawnEnemy, enemySpawnRate);
+    }
+}
+
+// Spawn initial des ennemis
+let enemyInterval = setInterval(spawnEnemy, enemySpawnRate);
+gameLoop();
+</script>
+</body>
+</html>
